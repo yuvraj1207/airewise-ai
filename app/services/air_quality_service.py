@@ -1,0 +1,72 @@
+from datetime import datetime
+
+from app.dto.air_quality_dto import AirQualityDashboard
+from app.services.indian_aqi_calculator import IndianAqiCalculator
+from app.services.open_meteo_service import OpenMeteoError, fetch_hourly_air_quality
+
+# CPCB averaging periods: 24 hours for most pollutants, 8 hours for O3 and CO.
+AVERAGING_HOURS = {"pm2_5": 24, "pm10": 24, "no2": 24, "so2": 24, "o3": 8, "co": 8}
+
+# How many past hours to return for the chart.
+HISTORY_HOURS = 24
+
+calculator = IndianAqiCalculator()
+
+
+def _current_index(readings, now):
+    """Return the index of the latest reading at or before now, or None."""
+    current = None
+    for index, reading in enumerate(readings):
+        if reading.observed_at <= now:
+            current = index
+    return current
+
+
+def _average(readings, index, pollutant, hours):
+    """Average one pollutant over the `hours` readings ending at index.
+
+    Missing values are skipped. Returns None if no values are available.
+    """
+    window = readings[max(0, index - hours + 1): index + 1]
+    values = [getattr(reading, pollutant) for reading in window]
+    values = [value for value in values if value is not None]
+    if not values:
+        return None
+    return sum(values) / len(values)
+
+
+def get_dashboard(latitude, longitude, now=None):
+    """Build the dashboard data for one location."""
+    now = now or datetime.now()
+    readings = fetch_hourly_air_quality(latitude, longitude)
+
+    index = _current_index(readings, now)
+    if index is None:
+        raise OpenMeteoError("No air-quality data is available for this location right now.")
+
+    # Averages over the CPCB periods, as the AQI is defined.
+    averages = {
+        pollutant: _average(readings, index, pollutant, hours)
+        for pollutant, hours in AVERAGING_HOURS.items()
+    }
+
+    # The calculator expects carbon monoxide in mg/m³, but Open-Meteo returns µg/m³.
+    if averages["co"] is not None:
+        averages["co"] = averages["co"] / 1000
+
+    result = calculator.calculate(averages)
+    if result is None:
+        raise OpenMeteoError("Not enough pollutant data to calculate the AQI.")
+
+    history = readings[max(0, index - HISTORY_HOURS + 1): index + 1]
+
+    return AirQualityDashboard(
+        latitude=latitude,
+        longitude=longitude,
+        observed_at=readings[index].observed_at,
+        latest=readings[index],
+        aqi=result.aqi,
+        category=result.category,
+        prominent_pollutant=result.prominent_pollutant,
+        history=history,
+    )

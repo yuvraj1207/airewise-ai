@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Air quality | AirWise AI{% endblock %}
+
+{% block content %}
+<section class="card">
+    <h1>Air quality by location</h1>
+    <form method="get" action="{{ url_for('air_quality.dashboard') }}" class="search-form">
+        <label>City name
+            <input type="text" name="city" value="{{ form.city }}" placeholder="e.g. Delhi">
+        </label>
+        <p>or enter coordinates</p>
+        <label>Latitude
+            <input type="text" name="lat" value="{{ form.lat }}" placeholder="28.61">
+        </label>
+        <label>Longitude
+            <input type="text" name="lon" value="{{ form.lon }}" placeholder="77.23">
+        </label>
+        <button type="submit">Check air quality</button>
+    </form>
+</section>
+
+{% if error %}
+<section class="card error">
+    <p>{{ error }}</p>
+</section>
+{% endif %}
+
+{% if dashboard %}
+<section class="card">
+    <h2>{{ place }}</h2>
+    <p class="aqi">AQI {{ dashboard.aqi }} · {{ dashboard.category }}</p>
+    <p>Main pollutant: {{ dashboard.prominent_pollutant }}</p>
+    <p>Latest reading: {{ dashboard.observed_at.strftime('%d %b %Y, %H:%M') }}</p>
+
+    {% set rows = [
+        ("PM2.5 (µg/m³)", dashboard.latest.pm2_5),
+        ("PM10 (µg/m³)", dashboard.latest.pm10),
+        ("NO2 (µg/m³)", dashboard.latest.no2),
+        ("O3 (µg/m³)", dashboard.latest.o3),
+        ("SO2 (µg/m³)", dashboard.latest.so2),
+        ("CO (µg/m³)", dashboard.latest.co),
+    ] %}
+    <table class="readings">
+        <thead>
+            <tr><th>Pollutant</th><th>Latest</th></tr>
+        </thead>
+        <tbody>
+            {% for name, value in rows %}
+            <tr>
+                <td>{{ name }}</td>
+                <td>{{ '%.1f' | format(value) if value is not none else '—' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<section class="card">
+    <h2>Last 24 hours</h2>
+    <canvas id="historyChart"></canvas>
+    <script id="chart-data" type="application/json">{{ chart | tojson }}</script>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<!-- Chart.js draws the charts. It loads before app.js runs. -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% endblock %}
