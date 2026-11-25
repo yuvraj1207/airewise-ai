@@ -18,3 +18,11 @@ def build_history_chart(history):
             }
         )
     return chart
+
+
+def build_forecast_chart(forecast):
+    """Turn a list of ForecastHour objects into labels and AQI values for a line chart."""
+    return {
+        "labels": [hour.observed_at.strftime("%d %b %H:%M") for hour in forecast],
+        "aqi": [hour.aqi for hour in forecast],
+    }

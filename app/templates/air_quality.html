@@ -16,6 +16,15 @@
         <label>Longitude
             <input type="text" name="lon" value="{{ form.lon }}" placeholder="77.23">
         </label>
+
+        <fieldset>
+            <legend>Tell us about you (optional, for personal tips)</legend>
+            <label><input type="checkbox" name="asthma" value="on" {% if form.asthma %}checked{% endif %}> I have asthma</label>
+            <label><input type="checkbox" name="children" value="on" {% if form.children %}checked{% endif %}> I have children at home</label>
+            <label><input type="checkbox" name="cycles" value="on" {% if form.cycles %}checked{% endif %}> I cycle to work</label>
+            <label><input type="checkbox" name="outdoor" value="on" {% if form.outdoor %}checked{% endif %}> I exercise outdoors</label>
+        </fieldset>
+
         <button type="submit">Check air quality</button>
     </form>
 </section>
@@ -29,9 +38,14 @@
 {% if dashboard %}
 <section class="card">
     <h2>{{ place }}</h2>
-    <p class="aqi">AQI {{ dashboard.aqi }} · {{ dashboard.category }}</p>
-    <p>Main pollutant: {{ dashboard.prominent_pollutant }}</p>
+    <p class="aqi">AQI {{ dashboard.aqi }} · {{ info.name }}</p>
+    <p>Main pollutant: {{ pollutant }}</p>
     <p>Latest reading: {{ dashboard.observed_at.strftime('%d %b %Y, %H:%M') }}</p>
+
+    <div class="meaning">
+        <p><strong>What this means:</strong> {{ info.meaning }}</p>
+        <p><strong>Advice:</strong> {{ info.advice }}</p>
+    </div>
 
     {% set rows = [
         ("PM2.5 (µg/m³)", dashboard.latest.pm2_5),
@@ -60,6 +74,78 @@
     <h2>Last 24 hours</h2>
     <canvas id="historyChart"></canvas>
     <script id="chart-data" type="application/json">{{ chart | tojson }}</script>
+</section>
+
+<section class="card">
+    <h2>Forecast: next 72 hours</h2>
+    <canvas id="forecastChart"></canvas>
+    <script id="forecast-data" type="application/json">{{ forecast_chart | tojson }}</script>
+</section>
+
+<section class="card">
+    <h2>Best and worst times for outdoor activity</h2>
+    <h3>Cleanest upcoming hours</h3>
+    <ul>
+        {% for hour in dashboard.best_hours %}
+        <li>{{ hour.observed_at.strftime('%a %d %b, %H:%M') }} · AQI {{ hour.aqi }} ({{ hour.category }})</li>
+        {% else %}
+        <li>No forecast available.</li>
+        {% endfor %}
+    </ul>
+    <h3>Most polluted upcoming hours</h3>
+    <ul>
+        {% for hour in dashboard.worst_hours %}
+        <li>{{ hour.observed_at.strftime('%a %d %b, %H:%M') }} · AQI {{ hour.aqi }} ({{ hour.category }})</li>
+        {% else %}
+        <li>No forecast available.</li>
+        {% endfor %}
+    </ul>
+    <p>Forecasts are estimates and can change as new data arrives.</p>
+</section>
+
+<section class="card">
+    <h2>Your daily plan</h2>
+    {% if recommendations %}
+        <div style="white-space: pre-line;">{{ recommendations }}</div>
+        <p>Written by Google Gemini. For health decisions, check with your doctor.</p>
+    {% else %}
+        <p><strong>Personal AI tips are unavailable right now</strong>{% if recommendation_note %} ({{ recommendation_note }}){% endif %}.</p>
+        <p>Here is the standard advice for this air quality level:</p>
+        <p>{{ info.advice }}</p>
+    {% endif %}
+</section>
+
+<section class="card">
+    <h2>Indoor air tips</h2>
+    {% if indoor_tips %}
+        <div style="white-space: pre-line;">{{ indoor_tips }}</div>
+        <p>Written by Google Gemini, based on the current outdoor air.</p>
+    {% else %}
+        <p><strong>Personal indoor tips are unavailable right now.</strong> Here are standard tips:</p>
+        <ul>
+            {% for tip in standard_tips %}
+            <li>{{ tip }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</section>
+
+<section class="card">
+    <h2>AQI scale (CPCB)</h2>
+    <table class="readings">
+        <thead>
+            <tr><th>Category</th><th>AQI</th><th>What it means</th></tr>
+        </thead>
+        <tbody>
+            {% for item in categories %}
+            <tr>
+                <td>{{ item.name }}{% if item.name == info.name %} ← current{% endif %}</td>
+                <td>{{ item.aqi_range }}</td>
+                <td>{{ item.meaning }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
 </section>
 {% endif %}
 {% endblock %}

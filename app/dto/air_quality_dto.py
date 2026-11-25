@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 
 
@@ -19,6 +19,15 @@ class HourlyAirQuality:
 
 
 @dataclass
+class ForecastHour:
+    """The forecast AQI for one future hour."""
+
+    observed_at: datetime
+    aqi: int
+    category: str
+
+
+@dataclass
 class AirQualityDashboard:
     """Everything the dashboard page needs for one location."""
 
@@ -30,3 +39,6 @@ class AirQualityDashboard:
     category: str
     prominent_pollutant: str
     history: list[HourlyAirQuality]
+    forecast: list[ForecastHour] = field(default_factory=list)
+    best_hours: list[ForecastHour] = field(default_factory=list)
+    worst_hours: list[ForecastHour] = field(default_factory=list)
