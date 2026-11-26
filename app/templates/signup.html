@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Sign up | AirWise AI{% endblock %}
+
+{% block content %}
+<section class="card auth-card">
+    <h1>Create an account</h1>
+    <p class="muted">Save your lifestyle preferences and sustainability tracker profiles in the database.</p>
+
+    {% if error %}
+    <div class="error">
+        <p>{{ error }}</p>
+    </div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('auth.signup') }}">
+        <label>Your name
+            <input type="text" name="name" maxlength="60" value="{{ form.get('name', '') }}" placeholder="e.g. Asha" required autofocus>
+        </label>
+        <label>Email
+            <input type="email" name="email" maxlength="120" value="{{ form.get('email', '') }}" placeholder="you@example.com" required>
+        </label>
+        <label>Password (at least 6 characters)
+            <input type="password" name="password" minlength="6" placeholder="Create a password" required>
+        </label>
+        <label>Confirm password
+            <input type="password" name="confirm_password" minlength="6" placeholder="Repeat your password" required>
+        </label>
+
+        <fieldset>
+            <legend>Lifestyle (optional, pre-fills your tips &amp; profile)</legend>
+            <label class="checkbox-label"><input type="checkbox" name="asthma" value="on" {% if form.get('asthma') %}checked{% endif %}> I have asthma</label>
+            <label class="checkbox-label"><input type="checkbox" name="children" value="on" {% if form.get('children') %}checked{% endif %}> I have children at home</label>
+            <label class="checkbox-label"><input type="checkbox" name="cycles" value="on" {% if form.get('cycles') %}checked{% endif %}> I cycle to work</label>
+            <label class="checkbox-label"><input type="checkbox" name="outdoor" value="on" {% if form.get('outdoor') %}checked{% endif %}> I exercise outdoors</label>
+        </fieldset>
+
+        <button type="submit">Sign up</button>
+    </form>
+
+    <p class="auth-switch">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+</section>
+{% endblock %}

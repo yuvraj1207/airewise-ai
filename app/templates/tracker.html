@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Tracker | AirWise AI{% endblock %}
+
+{% block content %}
+{% if profiles %}
+<section class="card">
+    <h1>Your saved profiles</h1>
+    <p class="muted">Select a profile to log green actions and view your CO2 savings chart.</p>
+    <ul class="profile-list">
+        {% for profile in profiles %}
+        <li>
+            <a href="{{ url_for('tracker.profile_page', profile_id=profile.id) }}" class="profile-item">
+                <strong>{{ profile.display_name }}</strong>
+                <span class="muted">Created {{ profile.created_at.strftime('%d %b %Y') }}</span>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+
+<section class="card">
+    <h1>{% if profiles %}Create another profile{% else %}Tracker{% endif %}</h1>
+    <p>Create a profile to log your green trips and see how much CO2 you have saved.</p>
+
+    {% if error %}
+    <div class="error">
+        <p>{{ error }}</p>
+    </div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('tracker.new_profile') }}">
+        <label>Your name
+            <input type="text" name="display_name" maxlength="60" value="{{ current_user.name if current_user and not profiles else '' }}" required>
+        </label>
+        <fieldset>
+            <legend>Lifestyle (optional)</legend>
+            <label class="checkbox-label"><input type="checkbox" name="asthma" value="on"> I have asthma</label>
+            <label class="checkbox-label"><input type="checkbox" name="children" value="on"> I have children at home</label>
+            <label class="checkbox-label"><input type="checkbox" name="cycles" value="on"> I cycle to work</label>
+            <label class="checkbox-label"><input type="checkbox" name="outdoor" value="on"> I exercise outdoors</label>
+        </fieldset>
+        <button type="submit">Create profile</button>
+    </form>
+</section>
+{% endblock %}

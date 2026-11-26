@@ -1,4 +1,5 @@
 from app.services.gemini_service import ask_gemini
+from app.services.recommendation_service import describe_profile
 
 
 def _format_best_hour(dashboard):
@@ -9,25 +10,27 @@ def _format_best_hour(dashboard):
     return f"{hour.observed_at.strftime('%a %d %b, %H:%M')} (AQI {hour.aqi})"
 
 
-def build_indoor_prompt(dashboard, place):
-    """Build the prompt for indoor air tips, grounded in the current outdoor data."""
+def build_indoor_prompt(dashboard, place, profile=None):
+    """Build the prompt for indoor air tips, grounded in the current outdoor data and profile."""
     best = _format_best_hour(dashboard) or "not available"
+    profile_line = f"Person's profile: {describe_profile(profile)}.\n" if profile else ""
     return (
         "You are a friendly indoor air-quality assistant. Give affordable, practical tips "
         "for keeping indoor air healthy.\n\n"
         f"Location: {place}\n"
         f"Current outdoor AQI: {dashboard.aqi} ({dashboard.category}). "
         f"Main pollutant: {dashboard.prominent_pollutant}.\n"
-        f"Cleanest upcoming outdoor hour, good for ventilation: {best}\n\n"
+        f"Cleanest upcoming outdoor hour, good for ventilation: {best}\n"
+        f"{profile_line}\n"
         "Give 4 short bullet points covering when to open windows, ventilation timing, "
         "cooking fumes, and low-cost options such as plants or filters. "
         "Keep the answer under 120 words, in plain language."
     )
 
 
-def get_indoor_tips(dashboard, place):
+def get_indoor_tips(dashboard, place, profile=None):
     """Return Gemini's indoor air tips for this location."""
-    return ask_gemini(build_indoor_prompt(dashboard, place))
+    return ask_gemini(build_indoor_prompt(dashboard, place, profile=profile))
 
 
 # Standard tips used when Gemini is unavailable. These don't depend on the AI.

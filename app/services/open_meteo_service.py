@@ -4,6 +4,7 @@ import requests
 
 from app.config import Config
 from app.dto.air_quality_dto import HourlyAirQuality
+from app.services.cache_service import api_cache
 
 # How long to wait for Open-Meteo before giving up (seconds).
 TIMEOUT_SECONDS = 10
@@ -23,8 +24,14 @@ def _value_at(values, index):
 def fetch_hourly_air_quality(latitude, longitude, past_days=2, forecast_days=3):
     """Fetch hourly pollutant data for one location and return a list of HourlyAirQuality.
 
-    past_days gives history for the 24-hour and 8-hour averages used by the AQI.
+    Results are cached in memory by (latitude, longitude, past_days, forecast_days)
+    for Config.AQI_CACHE_TTL_SECONDS.
     """
+    cache_key = ("open_meteo_aq", round(float(latitude), 4), round(float(longitude), 4), past_days, forecast_days)
+    cached = api_cache.get(cache_key)
+    if cached is not None:
+        return cached
+
     params = {
         "latitude": latitude,
         "longitude": longitude,
@@ -67,4 +74,5 @@ def fetch_hourly_air_quality(latitude, longitude, past_days=2, forecast_days=3):
                 co=_value_at(hourly.get("carbon_monoxide"), index),
             )
         )
+    api_cache.set(cache_key, readings, Config.AQI_CACHE_TTL_SECONDS)
     return readings

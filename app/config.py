@@ -10,11 +10,13 @@ load_dotenv()
 class Config:
     """Settings for the app. Values come from environment variables or the .env file."""
 
+    SECRET_KEY = os.getenv("SECRET_KEY", "airwise-dev-secret-key")
+
     # MySQL connection string, e.g. mysql+pymysql://user:password@localhost:3306/airwise_db
     SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
-    # Google Gemini API key (used from feature 4 onward)
+    # Google Gemini API key
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
     # Open-Meteo endpoints (free, no key needed)
@@ -31,3 +33,11 @@ class Config:
         "OPEN_METEO_GEOCODING_URL",
         "https://geocoding-api.open-meteo.com/v1/search",
     )
+
+    # In-memory cache TTLs (seconds)
+    AQI_CACHE_TTL_SECONDS = int(os.getenv("AQI_CACHE_TTL_SECONDS", "1800"))
+    MAP_CACHE_TTL_SECONDS = int(os.getenv("MAP_CACHE_TTL_SECONDS", "1200"))
+
+    # Per-IP rate limits (requests per minute)
+    RATE_LIMIT_DASHBOARD_PER_MIN = int(os.getenv("RATE_LIMIT_DASHBOARD_PER_MIN", "20"))
+    RATE_LIMIT_ASSISTANT_PER_MIN = int(os.getenv("RATE_LIMIT_ASSISTANT_PER_MIN", "10"))

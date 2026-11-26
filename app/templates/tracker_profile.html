@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}{{ profile.display_name }} | Action tracker{% endblock %}
+
+{% block content %}
+<section class="card">
+    <h1>{{ profile.display_name }}'s actions</h1>
+    <p>Total CO2 saved: <strong>{{ total }} kg</strong></p>
+    <p><a href="{{ url_for('tracker.index') }}">Create another profile</a></p>
+
+    {% if error %}
+    <div class="error">
+        <p>{{ error }}</p>
+    </div>
+    {% endif %}
+</section>
+
+<section class="card">
+    <h2>Log an action</h2>
+    <form method="post" action="{{ url_for('tracker.add_action', profile_id=profile.id) }}">
+        <label>What did you do?
+            <select name="action_type">
+                {% for key, label in action_choices %}
+                <option value="{{ key }}">{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Distance (km)
+            <input type="text" name="distance" placeholder="e.g. 5">
+        </label>
+        <label>Note (optional)
+            <input type="text" name="description" maxlength="200">
+        </label>
+        <button type="submit">Save action</button>
+    </form>
+</section>
+
+<section class="card">
+    <h2>Totals by action</h2>
+    <table class="readings">
+        <thead>
+            <tr><th>Action</th><th>CO2 saved (kg)</th></tr>
+        </thead>
+        <tbody>
+            {% for label, value in by_type.items() %}
+            <tr><td>{{ label }}</td><td>{{ value }}</td></tr>
+            {% else %}
+            <tr><td colspan="2">No actions yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<section class="card">
+    <h2>Running total</h2>
+    <canvas id="trackerChart"></canvas>
+    <script id="tracker-data" type="application/json">{{ chart | tojson }}</script>
+</section>
+
+<section class="card">
+    <h2>History</h2>
+    <ul>
+        {% for action in actions %}
+        <li>{{ action.performed_on.strftime('%d %b %Y') }} · {{ action.description }} · {{ action.co2_saved_kg }} kg</li>
+        {% else %}
+        <li>No actions logged yet.</li>
+        {% endfor %}
+    </ul>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    var canvas = document.getElementById("trackerChart");
+    var chartData = JSON.parse(document.getElementById("tracker-data").textContent);
+    if (!canvas || typeof Chart === "undefined" || chartData.labels.length === 0) {
+        return;
+    }
+    new Chart(canvas, {
+        type: "line",
+        data: {
+            labels: chartData.labels,
+            datasets: [{
+                label: "CO2 saved (kg)",
+                data: chartData.totals,
+                borderColor: "#1f7a5c",
+                backgroundColor: "#1f7a5c",
+                tension: 0.25
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true } }
+        }
+    });
+});
+</script>
+{% endblock %}

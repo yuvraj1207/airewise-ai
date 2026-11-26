@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}AQI Heatmap | AirWise AI{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+
+{% block content %}
+<section class="card">
+    <h1>India AQI Heatmap</h1>
+    <p class="muted">Live Indian CPCB AQI across 25 major cities. Click any marker for details and a link to its full dashboard.</p>
+
+    <div class="map-legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#2e7d32;"></span> Good (0–50)</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#7cb342;"></span> Satisfactory (51–100)</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#f9a825;"></span> Moderate (101–200)</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#ef6c00;"></span> Poor (201–300)</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#c62828;"></span> Very Poor (301–400)</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#6a1b9a;"></span> Severe (401–500)</span>
+    </div>
+
+    <p id="mapStatus" class="muted" style="margin-top:0.75rem;">Loading live city AQI data...</p>
+    <div id="aqiMap"></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const mapEl = document.getElementById("aqiMap");
+    const statusEl = document.getElementById("mapStatus");
+    if (!mapEl || typeof L === "undefined") {
+        if (statusEl) statusEl.textContent = "Map library could not be loaded.";
+        return;
+    }
+
+    const map = L.map("aqiMap").setView([22.5, 79.0], 5);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+
+    function colorForAqi(aqi) {
+        if (aqi <= 50) return "#2e7d32";
+        if (aqi <= 100) return "#7cb342";
+        if (aqi <= 200) return "#f9a825";
+        if (aqi <= 300) return "#ef6c00";
+        if (aqi <= 400) return "#c62828";
+        return "#6a1b9a";
+    }
+
+    fetch("{{ url_for('map.aqi_map_data') }}")
+        .then(function (resp) { return resp.json(); })
+        .then(function (cities) {
+            if (!cities.length) {
+                statusEl.textContent = "No city data available right now. Please try again shortly.";
+                return;
+            }
+            statusEl.textContent = "Showing live AQI for " + cities.length + " Indian cities.";
+            cities.forEach(function (item) {
+                const colour = colorForAqi(item.aqi);
+                const marker = L.circleMarker([item.lat, item.lon], {
+                    radius: 10,
+                    fillColor: colour,
+                    color: "#4C4541",
+                    weight: 1.5,
+                    opacity: 1,
+                    fillOpacity: 0.85
+                }).addTo(map);
+
+                const url = "{{ url_for('air_quality.dashboard') }}?city=" + encodeURIComponent(item.city);
+                marker.bindPopup(
+                    "<strong>" + item.city + "</strong><br>" +
+                    "AQI: <strong>" + item.aqi + "</strong> (" + item.category + ")<br>" +
+                    "<a href=\"" + url + "\">View Full Dashboard &rarr;</a>"
+                );
+            });
+        })
+        .catch(function () {
+            statusEl.textContent = "Could not load map data right now.";
+        });
+});
+</script>
+{% endblock %}

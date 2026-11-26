@@ -5,18 +5,51 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}AirWise AI{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head_extra %}{% endblock %}
 </head>
 <body>
     <header class="site-header">
-        <a href="{{ url_for('home.index') }}" class="logo">AirWise AI</a>
+        <div class="header-inner">
+            <a href="{{ url_for('home.index') }}" class="logo">AirWise AI</a>
+            <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle navigation">&#9776;</button>
+            <div class="nav-collapse" id="navMenu">
+                <nav class="main-nav" aria-label="Main navigation">
+                    <a href="{{ url_for('home.index') }}" class="nav-link {% if request.endpoint == 'home.index' %}active{% endif %}">Home</a>
+                    <a href="{{ url_for('air_quality.dashboard') }}" class="nav-link {% if request.blueprint == 'air_quality' %}active{% endif %}">Air Quality</a>
+                    <a href="{{ url_for('map.aqi_map') }}" class="nav-link {% if request.blueprint == 'map' %}active{% endif %}">Map</a>
+                    <a href="{{ url_for('history.city_history') }}" class="nav-link {% if request.blueprint == 'history' %}active{% endif %}">History</a>
+                    <a href="{{ url_for('tracker.index') }}" class="nav-link {% if request.blueprint == 'tracker' %}active{% endif %}">Tracker</a>
+                </nav>
+                <div class="auth-nav">
+                    {% if current_user %}
+                        <span class="nav-user">Hi, {{ current_user.name }}</span>
+                        <a href="{{ url_for('auth.edit_profile') }}" class="nav-link {% if request.endpoint == 'auth.edit_profile' %}active{% endif %}">Health Profile</a>
+                        <a href="{{ url_for('auth.logout') }}" class="nav-link nav-btn-outline">Log out</a>
+                    {% else %}
+                        <a href="{{ url_for('auth.login') }}" class="nav-link {% if request.endpoint == 'auth.login' %}active{% endif %}">Log in</a>
+                        <a href="{{ url_for('auth.signup') }}" class="nav-link nav-btn {% if request.endpoint == 'auth.signup' %}active{% endif %}">Sign up</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
     </header>
 
     <main class="container">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                <div class="flash">
+                    <p>{{ message }}</p>
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
         {% block content %}{% endblock %}
     </main>
 
     <footer class="site-footer">
-        <p>Air quality data from Open-Meteo.</p>
+        <p>AirWise AI &middot; Indian CPCB AQI &middot; Air quality data from Open-Meteo.</p>
     </footer>
 
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>

@@ -37,6 +37,30 @@ def test_prompt_includes_air_quality_and_profile():
     assert "has asthma" in prompt
 
 
+def test_prompt_includes_expanded_health_fields():
+    profile = make_profile(
+        age_group="senior",
+        has_copd=True,
+        has_heart_condition=True,
+        has_diabetes=True,
+        is_pregnant=True,
+        is_smoker=True,
+        occupation_outdoor=True,
+        commute_duration_mins=45,
+        health_notes="Dust allergy in winter",
+    )
+    prompt = build_prompt(sample_dashboard(), profile, "Delhi, India")
+    assert "age group: senior" in prompt
+    assert "has COPD" in prompt
+    assert "has a heart condition" in prompt
+    assert "has diabetes" in prompt
+    assert "is currently pregnant" in prompt
+    assert "is a smoker" in prompt
+    assert "works outdoors" in prompt
+    assert "daily commute: 45 minutes" in prompt
+    assert "Dust allergy in winter" in prompt
+
+
 def test_prompt_leaves_out_the_name():
     prompt = build_prompt(sample_dashboard(), make_profile(), "Delhi, India")
     assert "Asha" not in prompt

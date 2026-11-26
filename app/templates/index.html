@@ -3,11 +3,27 @@
 {% block content %}
 <section class="hero">
     <h1>AirWise AI</h1>
-    <p>Understand the air you breathe in your city and plan healthier days.</p>
+    <p>Understand the air you breathe in your city, plan healthier days, and track your green impact.</p>
+    <div class="hero-actions">
+        <a href="{{ url_for('air_quality.dashboard') }}" class="btn">Check Air Quality</a>
+    </div>
 </section>
 
-<section class="card">
-    <h2>Check air quality</h2>
-    <p>The city search and dashboard arrive in the next feature.</p>
+<section class="feature-grid">
+    <div class="card feature-card">
+        <div>
+            <h2>Air Quality Dashboard</h2>
+            <p>Search any city to view live CPCB AQI, 24-hour pollutant history, 72-hour forecasts, commute advice, indoor tips, and the AI assistant.</p>
+        </div>
+        <p><a href="{{ url_for('air_quality.dashboard') }}" class="card-link">Go to Air Quality &rarr;</a></p>
+    </div>
+
+    <div class="card feature-card">
+        <div>
+            <h2>Sustainability Tracker</h2>
+            <p>Create a personal profile, log eco-friendly trips and actions, view CO2 savings by category, and watch your running total grow.</p>
+        </div>
+        <p><a href="{{ url_for('tracker.index') }}" class="card-link">Go to Tracker &rarr;</a></p>
+    </div>
 </section>
 {% endblock %}

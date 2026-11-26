@@ -7,7 +7,7 @@ from app.services.open_meteo_service import OpenMeteoError, fetch_hourly_air_qua
 # CPCB averaging periods: 24 hours for most pollutants, 8 hours for O3 and CO.
 AVERAGING_HOURS = {"pm2_5": 24, "pm10": 24, "no2": 24, "so2": 24, "o3": 8, "co": 8}
 
-# How many past hours to return for the chart.
+# How many past hours to return for the chart and to save.
 HISTORY_HOURS = 24
 
 # How many hours ahead to forecast, and how many best and worst hours to pick.
@@ -97,7 +97,15 @@ def get_dashboard(latitude, longitude, now=None):
 
     forecast = build_forecast(readings, index)
     best, worst = plan_activity(forecast)
-    history = readings[max(0, index - HISTORY_HOURS + 1): index + 1]
+
+    history_start = max(0, index - HISTORY_HOURS + 1)
+    history = readings[history_start: index + 1]
+
+    # The AQI for each history hour, so it can be saved alongside the pollutant values.
+    history_aqi = []
+    for history_index in range(history_start, index + 1):
+        hour_result = calculate_aqi_at(readings, history_index)
+        history_aqi.append(hour_result.aqi if hour_result else None)
 
     return AirQualityDashboard(
         latitude=latitude,
@@ -111,4 +119,5 @@ def get_dashboard(latitude, longitude, now=None):
         forecast=forecast,
         best_hours=best,
         worst_hours=worst,
+        history_aqi=history_aqi,
     )

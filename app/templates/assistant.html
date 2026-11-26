@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Ask AirWise | AirWise AI{% endblock %}
+
+{% block content %}
+<section class="card">
+    <h1>Ask AirWise</h1>
+    <p>Location: {{ place }}</p>
+
+    {% if error %}
+    <div class="error">
+        <p>{{ error }}</p>
+    </div>
+    {% endif %}
+
+    {% if question %}
+    <p><strong>You asked:</strong> {{ question }}</p>
+    {% endif %}
+
+    {% if answer %}
+    <div style="white-space: pre-line;">{{ answer }}</div>
+    <p>Answered by Google Gemini, using the current air-quality data for this location.</p>
+    {% endif %}
+
+    <p><a href="{{ url_for('air_quality.dashboard', city=place.split(',')[0]) }}">Back to the dashboard</a></p>
+</section>
+{% endblock %}

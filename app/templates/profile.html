@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Health Profile | AirWise AI{% endblock %}
+
+{% block content %}
+<section class="card">
+    <h1>Your Health &amp; Lifestyle Profile</h1>
+    <p class="muted">AirWise AI uses these details to personalise your daily plans, indoor tips, and assistant answers.</p>
+
+    {% if error %}
+    <div class="error">
+        <p>{{ error }}</p>
+    </div>
+    {% endif %}
+
+    {% set data = form if form is not none else user %}
+    <form method="post" action="{{ url_for('auth.edit_profile') }}">
+        <div class="form-grid">
+            <label>Home city
+                <input type="text" name="home_city" maxlength="100" value="{{ data.home_city or '' }}" placeholder="e.g. Delhi">
+            </label>
+
+            <label>Age group
+                {% set age = data.age_group or '' %}
+                <select name="age_group">
+                    <option value="" {% if age == '' %}selected{% endif %}>Prefer not to say</option>
+                    <option value="child" {% if age == 'child' %}selected{% endif %}>Child (under 13)</option>
+                    <option value="teen" {% if age == 'teen' %}selected{% endif %}>Teen (13–17)</option>
+                    <option value="adult" {% if age == 'adult' %}selected{% endif %}>Adult (18–59)</option>
+                    <option value="senior" {% if age == 'senior' %}selected{% endif %}>Senior (60+)</option>
+                </select>
+            </label>
+        </div>
+
+        <label>Daily commute duration (minutes)
+            <input type="number" name="commute_duration_mins" min="0" max="600" value="{{ data.commute_duration_mins if data.commute_duration_mins is not none else '' }}" placeholder="e.g. 45">
+        </label>
+
+        <fieldset>
+            <legend>Health conditions</legend>
+            <label class="checkbox-label"><input type="checkbox" name="has_asthma" value="on" {% if data.has_asthma %}checked{% endif %}> I have asthma</label>
+            <label class="checkbox-label"><input type="checkbox" name="has_copd" value="on" {% if data.has_copd %}checked{% endif %}> I have COPD / chronic bronchitis</label>
+            <label class="checkbox-label"><input type="checkbox" name="has_heart_condition" value="on" {% if data.has_heart_condition %}checked{% endif %}> I have a heart condition</label>
+            <label class="checkbox-label"><input type="checkbox" name="has_diabetes" value="on" {% if data.has_diabetes %}checked{% endif %}> I have diabetes</label>
+            <label class="checkbox-label"><input type="checkbox" name="is_pregnant" value="on" {% if data.is_pregnant %}checked{% endif %}> I am currently pregnant</label>
+            <label class="checkbox-label"><input type="checkbox" name="is_smoker" value="on" {% if data.is_smoker %}checked{% endif %}> I am a smoker</label>
+        </fieldset>
+
+        <fieldset>
+            <legend>Lifestyle &amp; daily exposure</legend>
+            <label class="checkbox-label"><input type="checkbox" name="has_children" value="on" {% if data.has_children %}checked{% endif %}> I have children at home</label>
+            <label class="checkbox-label"><input type="checkbox" name="cycles_to_work" value="on" {% if data.cycles_to_work %}checked{% endif %}> I cycle to work</label>
+            <label class="checkbox-label"><input type="checkbox" name="exercises_outdoors" value="on" {% if data.exercises_outdoors %}checked{% endif %}> I exercise outdoors</label>
+            <label class="checkbox-label"><input type="checkbox" name="occupation_outdoor" value="on" {% if data.occupation_outdoor %}checked{% endif %}> I work outdoors</label>
+        </fieldset>
+
+        <label>Additional health or lifestyle notes for AI
+            <textarea name="health_notes" rows="4" maxlength="1000" placeholder="e.g. Triggered by dust and morning smog, jog 5 km at 6 AM, use an inhaler when AQI > 150...">{{ data.health_notes or '' }}</textarea>
+        </label>
+
+        <button type="submit">Save Health Profile</button>
+    </form>
+</section>
+{% endblock %}

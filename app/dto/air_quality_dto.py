@@ -42,3 +42,5 @@ class AirQualityDashboard:
     forecast: list[ForecastHour] = field(default_factory=list)
     best_hours: list[ForecastHour] = field(default_factory=list)
     worst_hours: list[ForecastHour] = field(default_factory=list)
+    # The AQI for each hour in history, in the same order. None if it couldn't be worked out.
+    history_aqi: list[int | None] = field(default_factory=list)

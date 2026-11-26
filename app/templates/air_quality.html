@@ -7,14 +7,7 @@
     <h1>Air quality by location</h1>
     <form method="get" action="{{ url_for('air_quality.dashboard') }}" class="search-form">
         <label>City name
-            <input type="text" name="city" value="{{ form.city }}" placeholder="e.g. Delhi">
-        </label>
-        <p>or enter coordinates</p>
-        <label>Latitude
-            <input type="text" name="lat" value="{{ form.lat }}" placeholder="28.61">
-        </label>
-        <label>Longitude
-            <input type="text" name="lon" value="{{ form.lon }}" placeholder="77.23">
+            <input type="text" name="city" value="{{ form.city }}" placeholder="e.g. Delhi" required>
         </label>
 
         <fieldset>
@@ -24,7 +17,7 @@
             <label><input type="checkbox" name="cycles" value="on" {% if form.cycles %}checked{% endif %}> I cycle to work</label>
             <label><input type="checkbox" name="outdoor" value="on" {% if form.outdoor %}checked{% endif %}> I exercise outdoors</label>
         </fieldset>
-
+        
         <button type="submit">Check air quality</button>
     </form>
 </section>
@@ -41,12 +34,13 @@
     <p class="aqi">AQI {{ dashboard.aqi }} · {{ info.name }}</p>
     <p>Main pollutant: {{ pollutant }}</p>
     <p>Latest reading: {{ dashboard.observed_at.strftime('%d %b %Y, %H:%M') }}</p>
-
+    <p><a href="{{ url_for('history.city_history', city=location_name) }}" class="card-link">View 7-day history for {{ location_name }} &rarr;</a></p>
+    
     <div class="meaning">
         <p><strong>What this means:</strong> {{ info.meaning }}</p>
         <p><strong>Advice:</strong> {{ info.advice }}</p>
     </div>
-
+    
     {% set rows = [
         ("PM2.5 (µg/m³)", dashboard.latest.pm2_5),
         ("PM10 (µg/m³)", dashboard.latest.pm10),
@@ -104,6 +98,20 @@
 </section>
 
 <section class="card">
+    <h2>Commute plan (next 24 hours)</h2>
+    {% for item in commute %}
+    <div class="commute">
+        <h3>{{ item.window }} commute</h3>
+        <p>Best time: {{ item.best_hour.observed_at.strftime('%a %d %b, %H:%M') }} · AQI {{ item.best_hour.aqi }} ({{ item.best_hour.category }})</p>
+        <p>Suggested travel: {{ item.mode }}</p>
+        <p>{{ item.reason }}</p>
+    </div>
+    {% else %}
+    <p>No commute hours fall within the next 24 hours of the forecast.</p>
+    {% endfor %}
+</section>
+
+<section class="card">
     <h2>Your daily plan</h2>
     {% if recommendations %}
         <div style="white-space: pre-line;">{{ recommendations }}</div>
@@ -121,13 +129,26 @@
         <div style="white-space: pre-line;">{{ indoor_tips }}</div>
         <p>Written by Google Gemini, based on the current outdoor air.</p>
     {% else %}
-        <p><strong>Personal indoor tips are unavailable right now.</strong> Here are standard tips:</p>
+        <p><strong>Personal indoor tips are unavailable right now.</strong> Here are standard tips:
         <ul>
             {% for tip in standard_tips %}
             <li>{{ tip }}</li>
             {% endfor %}
         </ul>
     {% endif %}
+</section>
+
+<section class="card">
+    <h2>Ask AirWise</h2>
+    <form method="post" action="{{ url_for('assistant.ask') }}">
+        <input type="hidden" name="lat" value="{{ dashboard.latitude }}">
+        <input type="hidden" name="lon" value="{{ dashboard.longitude }}">
+        <input type="hidden" name="place" value="{{ place }}">
+        <label>Your question
+            <input type="text" name="question" maxlength="300" placeholder="e.g. Is it safe to cycle this evening?">
+        </label>
+        <button type="submit">Ask</button>
+    </form>
 </section>
 
 <section class="card">

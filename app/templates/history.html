@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}7-Day AQI History | AirWise AI{% endblock %}
+
+{% block content %}
+<section class="card">
+    <h1>7-Day AQI History</h1>
+    <p class="muted">View daily average Indian AQI trends from saved city snapshots.</p>
+
+    <form method="get" action="{{ url_for('history.city_history') }}">
+        <label>City name
+            <input type="text" name="city" value="{{ city }}" placeholder="e.g. Delhi" required>
+        </label>
+        <button type="submit">View History</button>
+    </form>
+
+    {% if saved_cities %}
+    <p class="muted" style="margin-top:1rem;">Saved cities:
+        {% for saved in saved_cities %}
+            <a href="{{ url_for('history.city_history', city=saved) }}">{{ saved }}</a>{% if not loop.last %} &middot; {% endif %}
+        {% endfor %}
+    </p>
+    {% endif %}
+</section>
+
+{% if city %}
+<section class="card">
+    {% if daily_history %}
+        <h2>{{ location.name }}{% if location.country %}, {{ location.country }}{% endif %} — Last {{ daily_history | length }} day(s)</h2>
+        {% if daily_history | length < 7 %}
+        <p class="muted">Showing {{ daily_history | length }} day(s) of saved data. Check the Air Quality dashboard daily to build a full 7-day history.</p>
+        {% endif %}
+        <canvas id="sevenDayHistoryChart"></canvas>
+        <script id="seven-day-history-data" type="application/json">{{ chart_data | tojson }}</script>
+
+        <table class="readings">
+            <thead>
+                <tr><th>Date</th><th>Daily Avg AQI</th><th>Hourly Readings</th></tr>
+            </thead>
+            <tbody>
+                {% for row in daily_history %}
+                <tr>
+                    <td>{{ row.date }}</td>
+                    <td>{{ row.aqi }}</td>
+                    <td>{{ row.readings }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <h2>No saved history for "{{ city }}"</h2>
+        <p>No snapshots have been saved for this city in the last 7 days.</p>
+        <p><a href="{{ url_for('air_quality.dashboard', city=city) }}" class="card-link">Search {{ city }} on the Air Quality dashboard &rarr;</a></p>
+    {% endif %}
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% endblock %}

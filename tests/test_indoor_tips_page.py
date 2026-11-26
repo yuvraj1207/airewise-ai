@@ -5,7 +5,11 @@ import pytest
 
 from app import create_app
 from app.dto.air_quality_dto import AirQualityDashboard, HourlyAirQuality
+from app.dto.location_dto import LocationMatch
 from app.services.gemini_service import GeminiError
+
+FIND_CITY = "app.controllers.air_quality_controller.find_city"
+DELHI_MATCH = LocationMatch(name="Delhi", country="India", latitude=28.61, longitude=77.23)
 
 
 @pytest.fixture
@@ -31,19 +35,21 @@ def sample_dashboard():
 
 def test_standard_indoor_tips_show_when_gemini_fails(client):
     error = GeminiError("The AI recommendations are unavailable right now.")
-    with patch("app.controllers.air_quality_controller.get_dashboard", return_value=sample_dashboard()), \
+    with patch(FIND_CITY, return_value=DELHI_MATCH), \
+         patch("app.controllers.air_quality_controller.get_dashboard", return_value=sample_dashboard()), \
          patch("app.controllers.air_quality_controller.get_daily_recommendations", side_effect=error), \
          patch("app.controllers.air_quality_controller.get_indoor_tips", side_effect=error):
-        response = client.get("/air-quality?lat=28.6&lon=77.2")
+        response = client.get("/air-quality?city=Delhi")
     assert response.status_code == 200
     assert b"Personal indoor tips are unavailable" in response.data
     assert b"HEPA filter" in response.data
 
 
 def test_gemini_indoor_tips_are_shown_when_they_work(client):
-    with patch("app.controllers.air_quality_controller.get_dashboard", return_value=sample_dashboard()), \
+    with patch(FIND_CITY, return_value=DELHI_MATCH), \
+         patch("app.controllers.air_quality_controller.get_dashboard", return_value=sample_dashboard()), \
          patch("app.controllers.air_quality_controller.get_daily_recommendations", return_value="ok"), \
          patch("app.controllers.air_quality_controller.get_indoor_tips", return_value="- Open windows at dawn."):
-        response = client.get("/air-quality?lat=28.6&lon=77.2")
+        response = client.get("/air-quality?city=Delhi")
     assert b"- Open windows at dawn." in response.data
     assert b"Personal indoor tips are unavailable" not in response.data
